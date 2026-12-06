@@ -1,26 +1,48 @@
+import sqlite3                                       #sqlite- learning database
 from flask import Flask, jsonify, request            #flask-creates the web server  jsonify-converts python data into json http response    request- It allows your application to read information sent to it by another device or application.
+
 
 app = Flask(__name__)                                #creates flask application
 
-onts = {
-        "ONT001": {
-            "ont_id": "ONT001",
-            "status": "online",
-            "rx_level": -21.8
-        },
 
-        "ONT002": {
-            "ont_id": "ONT002",
-            "status": "online",
-            "rx_level": -24.5
-        },
-        "ONT003":{
-            "ont_id": "ONT003",
-            "status": "offline",
-            "rx_level": None
-        }
+connection = sqlite3.connect("fibreops.db")           #creates the db file named "fibreops.db" and a connection to the db 
+cursor = connection.cursor()                          #A cursor allows Python to execute SQL commands against the database
 
-    }
+cursor.execute("""
+    CREATE TABLE IF NOT EXISTS onts(                      
+    ont_id TEXT PRIMARY KEY,
+    status TEXT NOT NULL,
+    rx_level REAL
+    )
+""")
+#CREATE TABLE -creates a database table
+#IF NOT EXISTS- prevents an error if the table already exists
+#ont_id TEXT PRIMARY KEY- makes every ONT identifier unique
+#status TEXT NOT NULL- requires a status
+#rx_level REAL- stores decimal measurements and permits NULL
+
+connection.commit()                                     #saves changes to the db
+
+cursor.execute(                                                                     
+    "INSERT OR IGNORE INTO onts (ont_id, status, rx_level) VALUES (?, ?, ?)",                       
+    ("ONT001", "online", -21.8)
+)
+
+cursor.execute(
+    "INSERT OR IGNORE INTo onts (ont_id, status, rx_level) VALUES (?, ?, ?)",
+    ("ONT002", "online", -24.5 )
+)
+cursor.execute(
+    "INSERT OR IGNORE INTO onts (ont_id, status, rx_level) VALUES (?, ?, ?)",
+    ("ONT003", "offline", None)
+)
+connection.commit()
+#INSERT INTO onts — adds a record to the ONT table.
+#(ont_id, status, rx_level) — specifies which columns receive data.
+#VALUES (?, ?, ?) — creates three placeholders.
+#("ONT001", "online", -21.8) — supplies the actual values.
+#OR IGNORE — prevents duplicate ONT IDs from causing an error if you run the script again.
+
 
 
 @app.route("/onts")                                   #a created route when someone enters "/onts"
@@ -63,7 +85,7 @@ def update_ont(ont_id):
     
     onts[ont_id]["status"] = data["status"]            #This takes the new status from the incoming JSON and updates the existing Python dictionary
     onts[ont_id]["rx_level"] = data["rx_level"]         #updates the rx_level from the incomung json
-    
+
     return jsonify(onts[ont_id])
 
     
