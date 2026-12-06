@@ -36,14 +36,26 @@ cursor.execute(
     "INSERT OR IGNORE INTO onts (ont_id, status, rx_level) VALUES (?, ?, ?)",
     ("ONT003", "offline", None)
 )
-connection.commit()
 #INSERT INTO onts — adds a record to the ONT table.
 #(ont_id, status, rx_level) — specifies which columns receive data.
 #VALUES (?, ?, ?) — creates three placeholders.
 #("ONT001", "online", -21.8) — supplies the actual values.
 #OR IGNORE — prevents duplicate ONT IDs from causing an error if you run the script again.
 
+connection.commit()
 
+cursor.execute("SELECT * FROM onts WHERE ont_id = ?", ("ONT001", )) 
+#SELECT = retrieve data.
+#* = all columns.
+#FROM onts = from the ONT table.
+
+#rows = cursor.fetchall()                                #It retrieves all the records returned by SELECT query and stores them in a Python variable called rows
+row = cursor.fetchone()                                          # returnes as a tuple (a set list canot be edited or changed )
+if row is None:
+    print("ont not found")
+else:
+    print(f'ont id:{row[0]}')
+    print(f'rx levels:{row[2]}')
 
 @app.route("/onts")                                   #a created route when someone enters "/onts"
 def get_all_onts():                                   #gets all the ONTs
@@ -89,5 +101,5 @@ def update_ont(ont_id):
     return jsonify(onts[ont_id])
 
     
-if __name__ == "__main__":        
-    app.run(debug=True)                                 #app.run()-starts the flask web server    debug=True-enables automatic reloadingS
+#if __name__ == "__main__":        
+#    app.run(debug=True)                                 #app.run()-starts the flask web server    debug=True-enables automatic reloadingS
