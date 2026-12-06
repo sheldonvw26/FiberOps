@@ -4,8 +4,11 @@ from flask import Flask, jsonify, request            #flask-creates the web serv
 
 app = Flask(__name__)                                #creates flask application
 
+def get_db_connection():                                     #have to use functon for thread reading error
+    connection = sqlite3.connect("fibreops.db")           #creates the db file named "fibreops.db" and a connection to the db
+    return connection
 
-connection = sqlite3.connect("fibreops.db")           #creates the db file named "fibreops.db" and a connection to the db 
+connection = get_db_connection()
 cursor = connection.cursor()                          #A cursor allows Python to execute SQL commands against the database
 
 cursor.execute("""
@@ -43,32 +46,48 @@ cursor.execute(
 #OR IGNORE — prevents duplicate ONT IDs from causing an error if you run the script again.
 
 connection.commit()
-
-cursor.execute("SELECT * FROM onts WHERE ont_id = ?", ("ONT001", )) 
+connection.close()                                    #have to close connection
+#cursor.execute("SELECT * FROM onts WHERE ont_id = ?", ("ONT001", )) 
 #SELECT = retrieve data.
 #* = all columns.
 #FROM onts = from the ONT table.
 
 #rows = cursor.fetchall()                                #It retrieves all the records returned by SELECT query and stores them in a Python variable called rows
-row = cursor.fetchone()                                          # returnes as a tuple (a set list canot be edited or changed )
-if row is None:
-    print("ont not found")
-else:
-    print(f'ont id:{row[0]}')
-    print(f'rx levels:{row[2]}')
+#row = cursor.fetchone()                                          # returnes as a tuple (a set list canot be edited or changed )
+#if row is None:
+#    print("ont not found")
+#else:
+ #   print(f'ont id:{row[0]}')
+ #   print(f'rx levels:{row[2]}')
 
-@app.route("/onts")                                   #a created route when someone enters "/onts"
-def get_all_onts():                                   #gets all the ONTs
-    return jsonify(onts)
+@app.route("/onts")
+def get_all_onts():
+    connection = get_db_connection()
+    cursor = connection.cursor()
+
+    cursor.execute("SELECT * FROM onts")
+    rows = cursor.fetchall()
+
+    connection.close()
+
+    return jsonify(rows)
 
 
 @app.route("/ont/<ont_id>")
-def get_single_ont(ont_id):                            #gets a ONT based on its id 
+def get_single_ont(ont_id):
+    connection = get_db_connection()
+    cursor = connection.cursor()
 
-    if ont_id in onts:                                 #check if the ont id is one of the dictionaries keys
-        return jsonify(onts.get(ont_id))               #only gets the specific ont information
+    cursor.execute("SELECT * FROM onts WHERE ont_id = ?", (ont_id,))
+    row = cursor.fetchone()
+    
+    connection.close()
+    if row is  None :
+        return jsonify({"error": "ONT not found"}), 404
     else:
-        return jsonify({"error": "ONT not found"}), 404      #is an invalid request
+        return jsonify(row)
+
+
     
 
 @app.route("/ont/<ont_id>", methods=["PUT"])           #methods=["PUT"]-tells Flask this endpoint accepts PUT requests.
@@ -101,5 +120,5 @@ def update_ont(ont_id):
     return jsonify(onts[ont_id])
 
     
-#if __name__ == "__main__":        
-#    app.run(debug=True)                                 #app.run()-starts the flask web server    debug=True-enables automatic reloadingS
+if __name__ == "__main__":        
+    app.run(debug=True)                                 #app.run()-starts the flask web server    debug=True-enables automatic reloadingS
